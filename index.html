@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dados Journey">
+<meta name="theme-color" content="#0a0a0f">
+<title>Dados Journey</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --surface2: #1c1c27;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #f0efe8;
+  --muted: rgba(240,239,232,0.45);
+  --accent: #b8a9f0;
+  --accent2: #7cc4a4;
+  --accent3: #f0a896;
+  --done: #4ecb8d;
+  --mono: 'DM Mono', monospace;
+  --serif: 'Fraunces', Georgia, serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--mono);overscroll-behavior:none}
+body{display:flex;flex-direction:column;min-height:100vh}
+
+/* Header */
+.header{
+  padding: calc(var(--safe-top) + 18px) 20px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 10;
+}
+.header-row{display:flex;align-items:center;justify-content:space-between}
+.app-title{font-family:var(--serif);font-size:22px;font-weight:300;letter-spacing:-0.3px;color:var(--text)}
+.app-title em{font-style:italic;color:var(--accent)}
+.streak-pill{
+  font-size:11px;color:var(--accent2);
+  background:rgba(124,196,164,0.12);
+  border:1px solid rgba(124,196,164,0.25);
+  border-radius:99px;padding:4px 10px;
+  font-family:var(--mono);
+}
+
+/* Progress bar */
+.prog-section{padding:14px 20px;border-bottom:1px solid var(--border)}
+.prog-meta{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.prog-label{font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.prog-pct{font-size:18px;font-weight:500;color:var(--accent);font-family:var(--mono)}
+.prog-track{height:3px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.prog-weeks{font-size:10px;color:var(--muted);margin-top:6px;text-align:right}
+
+/* Month nav */
+.month-nav{display:flex;gap:6px;padding:14px 20px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border)}
+.month-nav::-webkit-scrollbar{display:none}
+.m-btn{
+  flex-shrink:0;font-family:var(--mono);font-size:11px;
+  padding:6px 14px;border-radius:99px;
+  border:1px solid var(--border2);background:transparent;
+  color:var(--muted);cursor:pointer;transition:all .2s;
+  white-space:nowrap;
+}
+.m-btn.active{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:500}
+
+/* Content */
+.content{flex:1;overflow-y:auto;padding:16px 20px;padding-bottom:calc(var(--safe-bot) + 80px)}
+
+.month-section{display:none}
+.month-section.active{display:block}
+
+.month-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px}
+
+/* Week card */
+.week-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;margin-bottom:10px;overflow:hidden;
+  transition:border-color .2s;
+}
+.week-card.done-card{border-color:rgba(78,203,141,0.3)}
+.week-header{
+  display:flex;align-items:center;gap:12px;
+  padding:14px 16px;cursor:pointer;
+}
+.check-ring{
+  width:26px;height:26px;flex-shrink:0;
+  border-radius:50%;border:1.5px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  transition:all .25s cubic-bezier(.4,0,.2,1);
+  background:transparent;
+}
+.check-ring.checked{
+  background:var(--done);border-color:var(--done);
+}
+.check-icon{width:12px;height:12px;opacity:0;transition:opacity .2s}
+.check-ring.checked .check-icon{opacity:1}
+.week-meta{flex:1;min-width:0}
+.week-num{font-size:10px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px}
+.week-name{font-size:14px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.week-sub{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.expand-btn{
+  width:24px;height:24px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--muted);transition:transform .25s;font-size:14px;
+}
+.week-card.expanded .expand-btn{transform:rotate(180deg)}
+
+/* Sessions inside card */
+.week-sessions{
+  display:none;border-top:1px solid var(--border);
+  padding:12px 16px;
+}
+.week-card.expanded .week-sessions{display:block}
+.session-row{
+  display:flex;gap:10px;align-items:flex-start;
+  padding:8px 0;border-bottom:1px solid var(--border);
+}
+.session-row:last-child{border-bottom:none}
+.session-day{
+  font-size:10px;color:var(--accent);font-weight:500;
+  text-transform:uppercase;letter-spacing:.05em;
+  min-width:28px;padding-top:2px;
+}
+.session-info{flex:1}
+.session-title{font-size:12px;font-weight:500;color:var(--text);margin-bottom:2px}
+.session-time{font-size:11px;color:var(--muted)}
+.tip-row{
+  margin-top:10px;padding:10px 12px;
+  background:var(--surface2);border-radius:10px;
+  font-size:11px;color:var(--muted);line-height:1.6;
+}
+.tip-row strong{color:var(--accent3)}
+
+/* Stats bar */
+.stats-bar{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  padding:14px 20px;border-top:1px solid var(--border);
+  position:sticky;bottom:0;background:var(--bg);
+  padding-bottom:calc(var(--safe-bot) + 14px);
+}
+.stat-item{text-align:center}
+.stat-val{font-size:18px;font-weight:500;font-family:var(--mono)}
+.stat-key{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+.stat-val.purple{color:var(--accent)}
+.stat-val.green{color:var(--accent2)}
+.stat-val.coral{color:var(--accent3)}
+
+/* Confetti overlay */
+.confetti-wrap{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden}
+.confetti-piece{
+  position:absolute;top:-10px;width:8px;height:8px;
+  border-radius:2px;animation:fall linear forwards;
+  opacity:0;
+}
+@keyframes fall{
+  0%{transform:translateY(0) rotate(0deg);opacity:1}
+  100%{transform:translateY(110vh) rotate(720deg);opacity:0}
+}
+
+/* Animations */
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
+.pop{animation:pop .25s ease}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div class="app-title">dados <em>journey</em></div>
+    <div class="streak-pill" id="streak-pill">0 semanas</div>
+  </div>
+</div>
+
+<div class="prog-section">
+  <div class="prog-meta">
+    <span class="prog-label">Progresso geral</span>
+    <span class="prog-pct" id="prog-pct">0%</span>
+  </div>
+  <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  <div class="prog-weeks" id="prog-weeks">0 de 16 semanas concluídas</div>
+</div>
+
+<div class="month-nav" id="month-nav"></div>
+
+<div class="content" id="content"></div>
+
+<div class="stats-bar">
+  <div class="stat-item"><div class="stat-val purple" id="s-done">0</div><div class="stat-key">Concluídas</div></div>
+  <div class="stat-item"><div class="stat-val green" id="s-hrs">0h</div><div class="stat-key">Estudadas</div></div>
+  <div class="stat-item"><div class="stat-val coral" id="s-left">16</div><div class="stat-key">Restantes</div></div>
+</div>
+
+<div class="confetti-wrap" id="confetti"></div>
+
+<script>
+const WEEKS = [
+  {m:0,n:"Semana 1",topic:"Introdução ao SQL e ambiente",sub:"SELECT, WHERE, ORDER BY",sessions:[{d:"Seg",t:"Instalação e primeiros comandos",h:"1h — SELECT e FROM"},{d:"Qua",t:"Filtragem de dados",h:"1h30 — WHERE, AND, OR, IN"},{d:"Sex",t:"Ordenação e limites",h:"1h30 — ORDER BY, LIMIT, DISTINCT"}],tip:"Udemy — Banco de Dados SQL do Zero ao Avançado (seções 1–3)"},
+  {m:0,n:"Semana 2",topic:"Funções agregadas",sub:"COUNT, SUM, AVG, GROUP BY, HAVING",sessions:[{d:"Ter",t:"Funções de agregação",h:"1h30 — COUNT, SUM, AVG, MIN, MAX"},{d:"Qui",t:"GROUP BY e HAVING",h:"1h30 — Agrupamentos com filtros"},{d:"Sáb",t:"Exercícios práticos",h:"2h — Resolução de exercícios"}],tip:"Udemy — seções 4–5. Pratique no MySQL Workbench com dados reais."},
+  {m:0,n:"Semana 3",topic:"JOINs e relacionamentos",sub:"INNER, LEFT, RIGHT JOIN",sessions:[{d:"Seg",t:"INNER JOIN e LEFT JOIN",h:"1h30 — Relacionando tabelas"},{d:"Qua",t:"RIGHT JOIN e múltiplos JOINs",h:"1h30 — Consultas com 3+ tabelas"},{d:"Sex",t:"Projeto prático",h:"2h — Mini-relatório com JOINs"}],tip:"Udemy — seções 6–7. Crie um banco fictício para praticar."},
+  {m:0,n:"Semana 4",topic:"Subconsultas e SQL avançado",sub:"Subqueries, CTEs, Window Functions",sessions:[{d:"Ter",t:"Subconsultas",h:"1h30 — Subqueries no WHERE e FROM"},{d:"Qui",t:"CTEs e Window Functions",h:"1h30 — WITH, ROW_NUMBER, RANK"},{d:"Sáb",t:"Revisão do mês",h:"2h — Consulta complexa do zero"}],tip:"Alura — trilha SQL. Ao final do mês você já faz análises reais."},
+  {m:1,n:"Semana 5",topic:"Python e Pandas — primeiros passos",sub:"DataFrames, leitura de CSV, filtros",sessions:[{d:"Seg",t:"Ambiente e Pandas básico",h:"1h — Jupyter, import, read_csv"},{d:"Qua",t:"Seleção e filtros",h:"1h30 — loc, iloc, query"},{d:"Sex",t:"Exploração inicial",h:"1h30 — describe, info, head"}],tip:"Alura — Python: Análise de Dados com SQL. Use Google Colab."},
+  {m:1,n:"Semana 6",topic:"Tratamento e limpeza de dados",sub:"Nulos, duplicatas, tipos de colunas",sessions:[{d:"Ter",t:"Dados faltantes",h:"1h30 — isnull, fillna, dropna"},{d:"Qui",t:"Limpeza e padronização",h:"1h30 — astype, str.strip, replace"},{d:"Sáb",t:"Projeto de limpeza",h:"2h — Dataset sujo do Kaggle"}],tip:"Baixe um dataset do Kaggle (ex: vendas) e aplique todas as técnicas."},
+  {m:1,n:"Semana 7",topic:"Agrupamento e transformação",sub:"groupby, merge, pivot_table, apply",sessions:[{d:"Seg",t:"groupby e agg",h:"1h30 — Resumos por categoria"},{d:"Qua",t:"Merge e pivot_table",h:"1h30 — Cruzando tabelas no Python"},{d:"Sex",t:"apply e funções customizadas",h:"2h — Transformações com lambda"}],tip:"Udemy — Data Science e ML com Estatística e Python."},
+  {m:1,n:"Semana 8",topic:"Análise exploratória completa (EDA)",sub:"Estatística descritiva, correlação",sessions:[{d:"Ter",t:"Estatística descritiva",h:"1h30 — Média, mediana, desvio, outliers"},{d:"Qui",t:"Correlações",h:"1h30 — corr(), heatmap, scatter"},{d:"Sáb",t:"EDA de ponta a ponta",h:"2h — Notebook no GitHub"}],tip:"Marco: publique seu primeiro notebook no GitHub esta semana!"},
+  {m:2,n:"Semana 9",topic:"Matplotlib — fundamentos",sub:"Linha, barras, histogramas, subplots",sessions:[{d:"Seg",t:"Gráficos básicos",h:"1h30 — plot, bar, hist, scatter"},{d:"Qua",t:"Customização visual",h:"1h30 — Cores, títulos, eixos"},{d:"Sex",t:"Subplots e layouts",h:"2h — Múltiplos gráficos"}],tip:"Galeria oficial do Matplotlib: replique 5 exemplos com seus dados."},
+  {m:2,n:"Semana 10",topic:"Seaborn — visualizações estatísticas",sub:"Boxplot, violin, pairplot, heatmap",sessions:[{d:"Ter",t:"Distribuições",h:"1h30 — histplot, boxplot, violin"},{d:"Qui",t:"Relações e correlações",h:"1h30 — scatterplot, pairplot"},{d:"Sáb",t:"Projeto Seaborn",h:"2h — Análise visual completa"}],tip:"Udemy — Estatística para Análise de Dados com Python."},
+  {m:2,n:"Semana 11",topic:"Plotly — gráficos interativos",sub:"Plotly Express, hover, animações",sessions:[{d:"Seg",t:"Plotly Express",h:"1h30 — Gráficos interativos rápidos"},{d:"Qua",t:"Customização avançada",h:"1h30 — Hover, animações, mapas"},{d:"Sex",t:"Primeiros passos Streamlit",h:"2h — Dashboard simples"}],tip:"Canal Hashtag Treinamentos no YouTube — séries de Plotly e Streamlit."},
+  {m:2,n:"Semana 12",topic:"Dashboard com Streamlit",sub:"App de dados publicado online",sessions:[{d:"Ter",t:"Estrutura do app",h:"1h30 — Sidebar, filtros, upload"},{d:"Qui",t:"Integração com dados reais",h:"1h30 — SQL + Pandas + Plotly"},{d:"Sáb",t:"Deploy no Streamlit Cloud",h:"2h — App publicado!"}],tip:"Marco: ao final desta semana você tem um dashboard online no portfólio."},
+  {m:3,n:"Semana 13",topic:"Power BI — fundamentos",sub:"Interface, dados, relacionamentos, DAX",sessions:[{d:"Seg",t:"Interface e importação",h:"1h30 — Conectar Excel, CSV e BD"},{d:"Qua",t:"Modelagem de dados",h:"1h30 — Relacionamentos e modelo estrela"},{d:"Sex",t:"DAX básico",h:"2h — CALCULATE, SUM, DIVIDE"}],tip:"DSA — Power BI para BI e Data Science (gratuito). Baixe o Power BI Desktop."},
+  {m:3,n:"Semana 14",topic:"Power BI — dashboards avançados",sub:"KPIs, drillthrough, slicers",sessions:[{d:"Ter",t:"Visuais e formatação",h:"1h30 — Cards, gráficos, mapas"},{d:"Qui",t:"KPIs e drillthrough",h:"1h30 — Navegação entre relatórios"},{d:"Sáb",t:"Dashboard temático",h:"2h — Painel de vendas do zero"}],tip:"Alura — Projeto completo SQL, BigQuery e Power BI."},
+  {m:3,n:"Semana 15",topic:"Storytelling com Dados",sub:"Livro + aplicação nas visualizações",sessions:[{d:"Seg",t:"Cap. 1–4 do livro",h:"1h30 — Escolha do gráfico certo"},{d:"Qua",t:"Cap. 5–8 do livro",h:"1h30 — Foco, narrativa e contexto"},{d:"Sex",t:"Revisão dos dashboards",h:"2h — Aplicar princípios aprendidos"}],tip:"Storytelling com Dados — Cole Nussbaumer Knaflic. Disponível em português."},
+  {m:3,n:"Semana 16",topic:"Projeto Final — ponta a ponta",sub:"SQL + Python + Power BI + Storytelling",sessions:[{d:"Ter",t:"Extração e limpeza",h:"1h30 — SQL + Python no dataset"},{d:"Qui",t:"Visualizações e Power BI",h:"1h30 — Dashboard final com narrativa"},{d:"Sáb",t:"Apresentação e portfólio",h:"2h — GitHub + post no LinkedIn"}],tip:"Marco final: projeto completo publicado. Você é um analista de dados!"},
+];
+
+const MONTHS = ["Mês 1 — SQL","Mês 2 — Python","Mês 3 — Visualização","Mês 4 — Power BI"];
+const KEY = 'dj_done_v1';
+let done = new Set(JSON.parse(localStorage.getItem(KEY)||'[]'));
+let curMonth = 0;
+let expanded = new Set();
+
+function save(){localStorage.setItem(KEY,JSON.stringify([...done]))}
+
+function updateStats(){
+  const d = done.size;
+  const hrs = d * 5;
+  const pct = Math.round(d/16*100);
+  document.getElementById('prog-pct').textContent = pct+'%';
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-weeks').textContent = d+' de 16 semanas concluídas';
+  document.getElementById('s-done').textContent = d;
+  document.getElementById('s-hrs').textContent = hrs+'h';
+  document.getElementById('s-left').textContent = 16-d;
+  // streak = consecutive done from week 0
+  let streak=0;
+  for(let i=0;i<16;i++){if(done.has(i))streak++;else break;}
+  document.getElementById('streak-pill').textContent = streak+' sem. seguidas';
+}
+
+function confetti(){
+  const wrap = document.getElementById('confetti');
+  wrap.innerHTML='';
+  const colors=['#b8a9f0','#7cc4a4','#f0a896','#f0e88a','#a9d4f0'];
+  for(let i=0;i<28;i++){
+    const p=document.createElement('div');
+    p.className='confetti-piece';
+    p.style.cssText=`left:${Math.random()*100}%;background:${colors[i%colors.length]};animation-duration:${0.9+Math.random()*0.8}s;animation-delay:${Math.random()*0.3}s;animation-name:fall;width:${6+Math.random()*6}px;height:${6+Math.random()*6}px;border-radius:${Math.random()>0.5?'50%':'3px'}`;
+    wrap.appendChild(p);
+    setTimeout(()=>p.remove(),(1.5+Math.random())*1000);
+  }
+}
+
+function toggleDone(i){
+  const card = document.getElementById('wc-'+i);
+  const ring = document.getElementById('ring-'+i);
+  if(done.has(i)){
+    done.delete(i);
+    ring.classList.remove('checked');
+    card.classList.remove('done-card');
+  } else {
+    done.add(i);
+    ring.classList.add('checked');
+    card.classList.add('done-card');
+    ring.classList.add('pop');
+    setTimeout(()=>ring.classList.remove('pop'),300);
+    if(done.size===16) setTimeout(confetti,200);
+  }
+  save(); updateStats();
+}
+
+function toggleExpand(i){
+  const card = document.getElementById('wc-'+i);
+  if(expanded.has(i)){expanded.delete(i);card.classList.remove('expanded');}
+  else{expanded.add(i);card.classList.add('expanded');}
+}
+
+function renderMonth(m){
+  const weeks = WEEKS.filter(w=>w.m===m);
+  let html='<div class="month-section active">';
+  html+=`<div class="month-label">${MONTHS[m]}</div>`;
+  weeks.forEach(w=>{
+    const i=WEEKS.indexOf(w);
+    const isDone=done.has(i);
+    html+=`<div class="week-card${isDone?' done-card':''}" id="wc-${i}">
+      <div class="week-header" onclick="toggleExpand(${i})">
+        <div class="check-ring${isDone?' checked':''}" id="ring-${i}" onclick="event.stopPropagation();toggleDone(${i})">
+          <svg class="check-icon" viewBox="0 0 12 12" fill="none">
+            <polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="week-meta">
+          <div class="week-num">${w.n}</div>
+          <div class="week-name">${w.topic}</div>
+          <div class="week-sub">${w.sub}</div>
+        </div>
+        <div class="expand-btn">&#8964;</div>
+      </div>
+      <div class="week-sessions">
+        ${w.sessions.map(s=>`<div class="session-row"><div class="session-day">${s.d}</div><div class="session-info"><div class="session-title">${s.t}</div><div class="session-time">${s.h}</div></div></div>`).join('')}
+        <div class="tip-row"><strong>Recurso:</strong> ${w.tip}</div>
+      </div>
+    </div>`;
+  });
+  html+='</div>';
+  return html;
+}
+
+function showMonth(m){
+  curMonth=m;
+  document.querySelectorAll('.m-btn').forEach((b,i)=>b.classList.toggle('active',i===m));
+  document.getElementById('content').innerHTML=renderMonth(m);
+  // restore expanded
+  WEEKS.forEach((w,i)=>{if(w.m===m&&expanded.has(i)){const c=document.getElementById('wc-'+i);if(c)c.classList.add('expanded')}});
+}
+
+// Build nav
+const nav=document.getElementById('month-nav');
+MONTHS.forEach((label,i)=>{
+  const btn=document.createElement('button');
+  btn.className='m-btn'+(i===0?' active':'');
+  btn.textContent=label;
+  btn.onclick=()=>showMonth(i);
+  nav.appendChild(btn);
+});
+
+showMonth(0);
+updateStats();
+</script>
+</body>
+</html>
